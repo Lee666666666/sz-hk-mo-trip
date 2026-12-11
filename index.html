@@ -244,13 +244,54 @@
     /* Sticky real map on the left */
     .map-box {
       position: sticky;
-      top: 72px;
+      top: 66px;
       background: var(--paper);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       overflow: hidden;
       height: 580px;
       box-shadow: 0 4px 18px rgba(28, 38, 34, 0.04);
+      transition: height 0.24s ease;
+    }
+
+    .map-floating-bar {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 500;
+      display: flex;
+      gap: 6px;
+    }
+
+    .map-float-btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      background: rgba(255, 254, 250, 0.94);
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 5px 11px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(28, 38, 34, 0.14);
+      backdrop-filter: blur(6px);
+    }
+
+    .map-float-btn:hover {
+      background: var(--primary);
+      color: #FFFEFA;
+      border-color: var(--primary);
+    }
+
+    .map-float-btn.mobile-only {
+      display: none;
+    }
+
+    .map-pin.selected {
+      transform: scale(1.22);
+      background: #9E3428;
+      box-shadow: 0 0 0 4px rgba(158, 52, 40, 0.24), 0 3px 12px rgba(28, 38, 34, 0.35);
+      z-index: 900;
     }
 
     #tripMap {
@@ -438,7 +479,13 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.3s ease;
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.25s ease;
+    }
+
+    .mini-story-card img.loaded,
+    .story-img-wrap img.loaded {
+      opacity: 1;
     }
 
     .mini-story-card:hover img {
@@ -536,7 +583,8 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.35s ease;
+      opacity: 0;
+      transition: transform 0.35s ease, opacity 0.25s ease;
     }
 
     .story-card:hover .story-img-wrap img {
@@ -752,15 +800,51 @@
       color: var(--ink);
     }
 
-    /* ==================== RESPONSIVE ==================== */
+    /* ==================== RESPONSIVE (MOBILE-FIRST MAP + SCHEDULE SYNC) ==================== */
     @media (max-width: 920px) {
+      .topbar-inner {
+        padding: 9px 14px;
+      }
+      .brand {
+        font-size: 16.5px;
+      }
+      .nav-btn {
+        font-size: 12.5px;
+        padding: 5px 10px;
+      }
+      .day-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        width: 100%;
+      }
+      .day-tabs::-webkit-scrollbar { display: none; }
+      .day-tab {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 7px 14px;
+        font-size: 13px;
+      }
       .unified-grid {
         grid-template-columns: 1fr;
+        gap: 12px;
       }
+      /* Keep compact map sticky at top on mobile so tapping any schedule card moves the visible map immediately */
       .map-box {
-        position: relative;
-        top: 0;
-        height: 390px;
+        position: sticky;
+        top: 47px;
+        z-index: 420;
+        height: 225px;
+        border-radius: 10px;
+        box-shadow: 0 6px 18px rgba(28, 38, 34, 0.12);
+      }
+      .map-box.expanded {
+        height: 60vh;
+      }
+      .map-float-btn.mobile-only {
+        display: inline-flex;
       }
       .tips-grid {
         grid-template-columns: 1fr;
@@ -768,10 +852,20 @@
     }
 
     @media (max-width: 640px) {
-      .wrap { padding: 0 14px; }
-      .topbar-inner { padding: 11px 14px; }
-      .info-ribbon { padding: 10px 14px; }
-      .modal-content { padding: 18px 18px 22px; }
+      .wrap { padding: 0 12px; }
+      .info-ribbon { padding: 9px 12px; margin: 10px 0 2px; gap: 5px; }
+      .ribbon-row { font-size: 12.5px; gap: 4px 12px; }
+      .section-head { margin: 16px 0 10px; }
+      .section-title { font-size: 19px; }
+      .stop-card { padding: 13px 14px; }
+      .stop-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .story-body { padding: 10px 11px 12px; }
+      .story-name { font-size: 14.5px; }
+      .story-sub { font-size: 11.5px; margin-bottom: 4px; }
+      .story-excerpt { display: none; }
+      .modal-content { padding: 16px 16px 20px; }
+      .modal-title { font-size: 20px; }
     }
   </style>
 </head>
@@ -842,6 +936,10 @@
       <div class="unified-grid">
         <div class="map-box vintage-tiles" id="mapBox">
           <div id="tripMap"></div>
+          <div class="map-floating-bar">
+            <button class="map-float-btn" type="button" onclick="resetDayBounds()">全览</button>
+            <button class="map-float-btn mobile-only" type="button" id="toggleMapSizeBtn" onclick="toggleMobileMapSize()">放大地图</button>
+          </div>
         </div>
 
         <div class="day-stream" id="dayStream"></div>
@@ -978,7 +1076,7 @@
         cityLabel: '香港 · 港岛西',
         name: '坚尼地城海旁与电车终点',
         sub: 'Kennedy Town · 百年叮叮车与蔚蓝海风',
-        img: 'images/hk_kennedytown.jpg',
+        img: 'images/hk_kennedytown.webp',
         excerpt: '港岛线最西端的老海港社区，高处篮球场网框里能同时装下老电车、唐楼和一片蔚蓝大海。',
         paragraphs: [
           '坚尼地城以 19 世纪香港总督坚尼地命名，曾经是港岛最边缘的货运码头、屠房与老旧船坞区。2014 年港岛线地铁通车后，这里成了香港最有松弛感的海滨角落——没有中环的紧绷，多了许多老茶餐厅、海边咖啡馆和迎着海风慢悠悠拐弯的百年双层叮叮车。',
@@ -991,7 +1089,7 @@
         cityLabel: '香港 · 中环',
         name: '终审法院大楼（旧最高法院）',
         sub: 'Court of Final Appeal · 港片律政情怀与《空枪》司法记忆',
-        img: 'images/hk_court.jpg',
+        img: 'images/hk_court.webp',
         excerpt: '1912 年落成的新古典花岗岩圆顶地标，屋顶矗立着蒙眼执剑的泰美斯正义女神像。',
         paragraphs: [
           '电影《空枪》（韩延执导，朱一龙、檀健次、梁家辉主演）以 90 年代香港世纪悍匪张子强案为原型，片中针锋相对的香港法庭戏让「香港最高法院」成了影迷热议的打卡点。虽然《空枪》的大部分外景是在广东多城实拍还原的 90 年代风貌，但中环皇后像广场旁这座百年花岗岩大楼，正是当年真正的「香港最高法院大楼」（现为香港终审法院）。',
@@ -1004,7 +1102,7 @@
         cityLabel: '香港 · 西九龙',
         name: '西九龙圣诞小镇与海滨草坪',
         sub: 'West Kowloon Christmas 2026 · 维港边上的 12 米巨型圣诞树',
-        img: 'images/hk_westkowloon.jpg',
+        img: 'images/hk_westkowloon.webp',
         excerpt: '每晚 17:00 亮灯的维港海滨圣诞小镇，12 米巨型圣诞树、星光隧道与对岸港岛天际线同框。',
         paragraphs: [
           '西九文化区填海自 1990 年代，如今是香港最开阔的海滨艺术公园，坐拥 M+ 视觉文化博物馆、香港故宫文化博物馆和一整片直面维多利亚港的大草坪。',
@@ -1017,7 +1115,7 @@
         cityLabel: '香港 · 油麻地',
         name: '旧油麻地警署',
         sub: 'Old Yau Ma Tei Police Station · 半部港产警匪片的共同片场',
-        img: 'images/hk_yaumatei.jpg',
+        img: 'images/hk_yaumatei.webp',
         excerpt: '1922 年建成的蓝白爱德华式 V 字形老警署，《无间道》《黑社会》《使徒行者》都曾在这里取景。',
         paragraphs: [
           '几乎每一个看过 TVB 和港产警匪片的人，都会对这栋蓝白相间的古典圆拱建筑感到眼熟。建于 1922 年的旧油麻地警署采用罕见的 V 字形爱德华式建筑设计，正门面向广东道与众坊街交界，当年既威严又极具镜头感，成了《无间道》《陀枪师姐》《使徒行者》等无数经典剧集里「香港警署」的默认面孔。',
@@ -1030,7 +1128,7 @@
         cityLabel: '香港 · 九龙',
         name: '旺角街市与金鱼街',
         sub: 'Mong Kok · 王家卫镜头里的市井烟火',
-        img: 'images/hk_mongkok.jpg',
+        img: 'images/hk_mongkok.webp',
         excerpt: '全球人口密度最高的街区之一，抬眼是纵横交错的旧街巷与招牌，楼下是半个世纪未变的金鱼袋和茶餐厅。',
         paragraphs: [
           '旺角原本叫「芒角」，因为早年满地长着芒草，地形像一只伸入海中的牛角。二十世纪中叶之后，这里演变成九龙最热闹的平民商业中心，无数老港片里的江湖故事、追逐戏和霓虹夜色都在这几条纵横交错的窄街里取景。',
@@ -1043,7 +1141,7 @@
         cityLabel: '香港 · 港岛',
         name: '中环半山扶梯与大馆',
         sub: 'Central Mid-Levels · 《重庆森林》的漫长上坡路',
-        img: 'images/hk_central.jpg',
+        img: 'images/hk_central.webp',
         excerpt: '全长 800 米的户外有盖自动扶梯，一头连着百年街市，一头穿过旧警署大馆与苏豪斜巷。',
         paragraphs: [
           '1993 年启用的中环至半山自动扶梯，初衷是为了让住在中半山的居民上班少爬几段陡峭石阶。它每天上午下行、十点后改为单向上行，把摩天大楼林立的金融中心和藏在山腰的老旧唐楼奇妙地缝在了一起。',
@@ -1056,7 +1154,7 @@
         cityLabel: '香港 · 太平山',
         name: '太平山顶缆车',
         sub: 'Peak Tram · 1888 年通车的亚洲第一条缆索铁路',
-        img: 'images/hk_peak_tram.jpg',
+        img: 'images/hk_peak_tram.webp',
         excerpt: '沿着近 45 度陡坡缓慢爬升的墨绿色复古车厢，车窗外整排摩天高楼都会神奇地倾斜。',
         paragraphs: [
           '在没有冷气的 19 世纪，香港总督和洋商为了避暑纷纷搬到凉爽的太平山顶，但当年上山只能靠人力轿夫扛着走两小时陡坡。1888 年 5 月，全亚洲第一条钢缆铁路「山顶缆车」正式通车，把上山时间压缩到了 8 分钟。',
@@ -1069,7 +1167,7 @@
         cityLabel: '香港 · 太平山顶',
         name: '卢吉道与维港百万夜景',
         sub: 'Lugard Road · 免费无遮挡的百年山腰栈道',
-        img: 'images/hk_peak_view.jpg',
+        img: 'images/hk_peak_view.webp',
         excerpt: '比收费观景台更安静开阔的百年凌空栈道，17:41 守一场从落日余晖到万家灯火的维港变装。',
         paragraphs: [
           '很多人上太平山顶只知道排队买票登凌霄阁摩天台，其实出凌霄阁正门往右拐，有一条建于 1913 年的古老环山步道叫「卢吉道」。当年工程师为了绕过悬崖，在半山腰硬生生架起一段凌空栈道，老树气根垂在路边，转过一个弯，整个维多利亚港就会毫无遮挡地铺在脚下。',
@@ -1082,7 +1180,7 @@
         cityLabel: '香港 · 维多利亚港',
         name: '天星小轮',
         sub: 'Star Ferry · 几块钱坐进 1888 年的维港晚风',
-        img: 'images/hk_star_ferry.jpg',
+        img: 'images/hk_star_ferry.webp',
         excerpt: '绿白双色船身、可前后翻转的木质靠背椅，曾被《国家地理》列为人生必游的渡海体验。',
         paragraphs: [
           '天星小轮的渊源可以追溯到 1880 年，一位叫米泰华拉的波斯商人买下一艘蒸汽船，专门往返中环与尖沙咀。后来船队所有船只都以「星」字命名——午星、辉星、晨星、夜星，并漆上了经典的白底墨绿船身。',
@@ -1095,7 +1193,7 @@
         cityLabel: '香港 · 尖沙咀',
         name: '尖沙咀钟楼与星光大道',
         sub: 'Tsim Sha Tsui · 百年红砖火车站旧址与港片记忆',
-        img: 'images/hk_tst.jpg',
+        img: 'images/hk_tst.webp',
         excerpt: '44 米高的百年红砖钟楼是旧九广铁路总站仅存的遗迹，沿着海滨长廊一路收集香港电影黄金时代的掌印。',
         paragraphs: [
           '下天星小轮抬头就能看见那座高耸的红砖花岗岩钟楼。它建于 1915 年，曾是连接香港与内地的旧九广铁路尖沙咀总站的一部分。当年无数漂泊的人坐着蒸汽火车一路南下，看见这座钟楼便知道抵达了维港海边。1978 年旧火车站拆除，市民联名请愿才保住了这座钟楼。',
@@ -1108,7 +1206,7 @@
         cityLabel: '港珠澳 · 跨海通道',
         name: '港珠澳大桥与金巴',
         sub: 'HZMB · 55 公里跨海长龙与海底沉管隧道',
-        img: 'images/hzmb.jpg',
+        img: 'images/hzmb.webp',
         excerpt: '世界最长的跨海桥隧工程，坐双层金巴二层前排穿过伶仃洋与海底隧道，40 分钟从香港驶入澳门。',
         paragraphs: [
           '港珠澳大桥全长 55 公里，把香港大屿山、澳门和珠海连成一线。为了不影响伶仃洋主航道的万吨巨轮通行和旁边香港机场的航班起降，工程团队在海中央造出东西两座人工岛，让双向六车道的公路突然潜入 40 多米深的海底沉管隧道，再从另一座岛破海而出。',
@@ -1121,7 +1219,7 @@
         cityLabel: '澳门 · 半岛',
         name: '新葡京与南湾老城夜色',
         sub: 'Grand Lisboa · 像巨型莲花落进旧街巷的魔幻地标',
-        img: 'images/mo_lisboa.jpg',
+        img: 'images/mo_lisboa.webp',
         excerpt: '走出英皇酒店转个弯，老旧骑楼尽头突然升起一座金光闪耀的巨型莲花大楼，这是澳门最魔幻的赛博切片。',
         paragraphs: [
           '澳门半岛最迷人的地方，就是极致的反差感：窄窄的葡式老街、斑驳的铁窗和飘着烧鸭香的小茶餐厅背后，突然拔地而起一座 260 米高的金色莲花建筑——新葡京酒店。它由香港著名建筑师刘荣广设计，造型取意澳门区花莲花与传统羽饰，早已成为街头摄影师最爱的构图背景。',
@@ -1134,7 +1232,7 @@
         cityLabel: '澳门 · 世遗老城',
         name: '大三巴牌坊与大炮台',
         sub: 'Ruins of St. Paul’s · 1835 年大火留下的花岗岩立面',
-        img: 'images/mo_stpaul.jpg',
+        img: 'images/mo_stpaul.webp',
         excerpt: '它原本并不是牌坊，而是 400 年前远东最大天主教堂被大火焚毁后唯一屹立不倒的前壁。',
         paragraphs: [
           '「三巴」其实是圣保禄（São Paulo）的粤语译音。这座教堂始建于 1602 年，由意大利神父设计、日本基督徒工匠与中国石匠共同雕凿，所以在巴洛克式的欧式石墙上，仔细看竟然能找到汉字铭文、菊花、牡丹和中国传统狮子浮雕，是罕见的东西方文明混血杰作。',
@@ -1147,7 +1245,7 @@
         cityLabel: '澳门 · 世遗老城',
         name: '议事亭前地与玫瑰圣母堂',
         sub: 'Senado Square · 南欧黑白波浪石板广场',
-        img: 'images/mo_senado.jpg',
+        img: 'images/mo_senado.webp',
         excerpt: '从葡萄牙运来的黑白碎石铺成海浪图案，鹅黄与粉绿的欧式骑楼围出澳门最温柔的早晨。',
         paragraphs: [
           '几百年来，议事亭前地一直是澳门半岛的市中心。1990 年代，澳门专门请来葡萄牙石匠，用黑色玄武岩和白色石灰岩小块手工敲打拼出起伏的海浪花纹，象征航海时代与海为伴的城市记忆。',
@@ -1160,7 +1258,7 @@
         cityLabel: '澳门 · 氹仔旧城',
         name: '氹仔官也街',
         sub: 'Rua do Cunha · 一百多米装下澳门半城味道',
-        img: 'images/mo_guanye.jpg',
+        img: 'images/mo_guanye.webp',
         excerpt: '从清代小渔村旧街变成全澳门人气最旺的美食小巷，猪扒包、葡挞、牛杂和百年饼铺挤得热气腾腾。',
         paragraphs: [
           '官也街只有短短 115 米，名字来自 1850 年代一位颇受当地人爱戴的澳门总督官也（Pedro Alexandrino da Cunha）。过去氹仔是一个独立离岛渔村，街上开着杂货铺、当铺和街坊茶室，建筑都漆成薄荷绿、鹅黄和砖红色。',
@@ -1173,7 +1271,7 @@
         cityLabel: '澳门 · 路氹金光大道',
         name: '威尼斯人、伦敦人与巴黎人',
         sub: 'Cotai Strip · 填海造出的微缩欧洲奇观',
-        img: 'images/mo_cotai.jpg',
+        img: 'images/mo_cotai.webp',
         excerpt: '二十年前这里还是一片浅海，如今三座相连的室内度假城把大运河、大本钟和埃菲尔铁塔搬到了一起。',
         paragraphs: [
           '你脚下的路氹城，在 1990 年代之前其实是一片连接氹仔和路环的浅海滩涂。澳门填海造陆之后，在金光大道两侧建起了一连串巨型主题度假村：威尼斯人三楼的天花板是一整片永不天黑的人造蓝天白云，贡多拉船夫摇着橹在室内运河唱意大利歌剧。',
@@ -1186,7 +1284,7 @@
         cityLabel: '深圳 · 南山',
         name: '南头古城',
         sub: '东晋建城 · 深港共同的 1700 年历史原点',
-        img: 'images/sz_nantou.jpg',
+        img: 'images/sz_nantou.webp',
         excerpt: '深圳并非只有四十年历史——明清时期这里曾是管辖今天深圳与香港两地的新安县治所在。',
         paragraphs: [
           '很多人以为深圳是一座没有历史的年轻新城，但走进南头古城斑驳的南城门就会发现，早在东晋咸和六年（331 年）这里便设了东官郡治。明万历年间设立新安县后，如今的香港岛与九龙当年都在这座古城的管辖范围之内，因此这里被称为「深港历史之根」。',
@@ -1199,7 +1297,7 @@
         cityLabel: '深圳 · 深圳湾',
         name: '深圳湾公园与跨海大桥',
         sub: '出地铁即见海 · 十二月越冬候鸟与橘子海日落',
-        img: 'images/sz_bay.jpg',
+        img: 'images/sz_bay.webp',
         excerpt: '地铁口走出来二十米就是一望无际的海岸栈道，对岸山影即是香港元朗。',
         paragraphs: [
           '深圳湾公园最出圈的一句话叫「出地铁口就看海」。长达 13 公里的滨海红树林湿地，是东亚—澳大利西亚候鸟迁徙线上的重要驿站。每年 12 月，成千上万只红嘴鸥、黑脸琵鹭和白鹭飞来过冬，傍晚涨潮时海鸥贴着栈道低飞。',
@@ -1212,7 +1310,7 @@
         cityLabel: '深圳 · 蛇口',
         name: '海上世界与明华轮',
         sub: '停泊在陆地上的法国传奇邮轮',
-        img: 'images/sz_seaworld.jpg',
+        img: 'images/sz_seaworld.webp',
         excerpt: '一艘 1962 年戴高乐亲自剪彩的远洋巨轮，八十年代驶进蛇口湾，后来填海成了永远不离港的地标。',
         paragraphs: [
           '停在海上世界广场水池中央的那艘白色巨轮「明华轮」，并非模型，而是一艘真正在大西洋和印度洋服役过的远洋邮轮。它原名「昂塞维尔号」，1962 年在法国下水时由戴高乐总统剪彩，后来被中国购入改为客轮，1983 年驶抵蛇口改造为中国第一座海上旅游中心，邓小平次年视察时亲笔题下「海上世界」四个字。',
@@ -1466,6 +1564,40 @@
     const layerGroup = L.layerGroup().addTo(map);
     let currentDay = 'd1';
     let stopMarkers = [];
+    let currentBoundsPts = [];
+
+    function fitCurrentBounds(animate = false) {
+      if (!currentBoundsPts.length) return;
+      const isMobile = window.innerWidth <= 920;
+      const pad = isMobile ? [32, 30] : [65, 58];
+      const opts = { paddingTopLeft: pad, paddingBottomRight: pad, maxZoom: isMobile ? 13 : 14 };
+      if (animate) map.flyToBounds(L.latLngBounds(currentBoundsPts), { ...opts, duration: 0.45 });
+      else map.fitBounds(L.latLngBounds(currentBoundsPts), opts);
+    }
+
+    window.resetDayBounds = function() {
+      dayStream.querySelectorAll('.stop-card').forEach(c => c.classList.remove('active'));
+      stopMarkers.forEach(item => {
+        const el = item.marker.getElement();
+        if (el) el.querySelector('.map-pin')?.classList.remove('selected');
+        item.marker.closePopup();
+      });
+      fitCurrentBounds(true);
+    };
+
+    window.toggleMobileMapSize = function() {
+      const expanded = mapBox.classList.toggle('expanded');
+      const btn = document.getElementById('toggleMapSizeBtn');
+      if (btn) btn.textContent = expanded ? '收起地图' : '放大地图';
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 260);
+    };
+
+    function markImgLoaded(img) {
+      if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+      else img.addEventListener('load', () => img.classList.add('loaded'), { once: true });
+    }
 
     function renderDay(dayKey) {
       currentDay = dayKey;
@@ -1474,11 +1606,11 @@
       stopMarkers = [];
 
       const pathPts = d.path.map(p => toGcj02(p[0], p[1]));
-      // Crisp white under-stroke + restrained HK vintage green route line
       L.polyline(pathPts, { color: '#FFFEFA', weight: 8, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(layerGroup);
       L.polyline(pathPts, { color: '#1D4E3E', weight: 3.8, opacity: 0.92, lineCap: 'round', lineJoin: 'round' }).addTo(layerGroup);
 
       const boundsPts = [...pathPts];
+      const isMobile = window.innerWidth <= 920;
 
       // Add extra pins (like hotel anchor)
       (d.extraPins || []).forEach(ep => {
@@ -1492,7 +1624,7 @@
         });
         const m = L.marker(pt, { icon }).addTo(layerGroup);
         const off = { top: [0, -14], bottom: [0, 14], left: [-15, 0], right: [15, 0] };
-        m.bindTooltip(ep.short, { permanent: true, direction: ep.dir || 'top', offset: off[ep.dir || 'top'], className: 'map-tip' });
+        m.bindTooltip(ep.short, { permanent: !isMobile, direction: ep.dir || 'top', offset: off[ep.dir || 'top'], className: 'map-tip' });
       });
 
       // Add main stop pins
@@ -1508,20 +1640,23 @@
         const m = L.marker(pt, { icon }).addTo(layerGroup);
         const off = { top: [0, -14], bottom: [0, 14], left: [-15, 0], right: [15, 0] };
         m.bindTooltip(st.short, {
-          permanent: !st.secondary,
+          permanent: !st.secondary && !isMobile,
           direction: st.dir || 'top',
           offset: off[st.dir || 'top'],
           className: 'map-tip'
         });
-        m.bindPopup(`<strong>${st.title}</strong><br><span style="color:#55625B;font-size:12px;">${st.transit}</span>`);
+        m.bindPopup(`<strong>${st.short}</strong><br><span style="color:#55625B;font-size:12px;">${st.time} · ${st.title}</span>`, {
+          maxWidth: isMobile ? 210 : 280,
+          autoPanPadding: [24, 24]
+        });
+        m.on('click', () => {
+          highlightStopCard(idx, false);
+        });
         stopMarkers.push({ marker: m, pt });
       });
 
-      map.fitBounds(L.latLngBounds(boundsPts), {
-        paddingTopLeft: [65, 58],
-        paddingBottomRight: [65, 52],
-        maxZoom: 14
-      });
+      currentBoundsPts = boundsPts;
+      fitCurrentBounds(false);
 
       // Render unified right-hand daily cards
       dayStream.innerHTML = `
@@ -1536,7 +1671,7 @@
                 const s = STORIES[sid];
                 return `
                   <div class="mini-story-card" onclick="event.stopPropagation(); openStory('${sid}')">
-                    <img src="${s.img}" alt="${s.name}" loading="lazy" />
+                    <img src="${s.img}" alt="${s.name}" decoding="async" />
                     <div class="mini-story-cap">
                       <span>${s.name}</span>
                       <span>读故事</span>
@@ -1564,14 +1699,27 @@
           `;
         }).join('')}
       `;
+
+      dayStream.querySelectorAll('img').forEach(markImgLoaded);
     }
 
-    window.focusStop = function(idx) {
+    function highlightStopCard(idx, flyMap) {
       const item = stopMarkers[idx];
       if (!item) return;
       dayStream.querySelectorAll('.stop-card').forEach(c => c.classList.toggle('active', Number(c.dataset.idx) === idx));
-      map.flyTo(item.pt, 14, { duration: 0.55 });
-      item.marker.openPopup();
+      stopMarkers.forEach((sm, i) => {
+        const el = sm.marker.getElement();
+        if (el) el.querySelector('.map-pin')?.classList.toggle('selected', i === idx);
+      });
+      if (flyMap) {
+        const zoomLevel = window.innerWidth <= 920 ? 13 : 14;
+        map.flyTo(item.pt, zoomLevel, { duration: 0.45 });
+        item.marker.openPopup();
+      }
+    }
+
+    window.focusStop = function(idx) {
+      highlightStopCard(idx, true);
     };
 
     document.querySelectorAll('.day-tab').forEach(tab => {
@@ -1591,7 +1739,7 @@
       galleryGrid.innerHTML = entries.map(([id, s]) => `
         <article class="story-card" onclick="openStory('${id}')">
           <div class="story-img-wrap">
-            <img src="${s.img}" alt="${s.name}" loading="lazy" />
+            <img src="${s.img}" alt="${s.name}" loading="lazy" decoding="async" />
             <span class="story-city-tag">${s.cityLabel}</span>
           </div>
           <div class="story-body">
@@ -1602,6 +1750,7 @@
           </div>
         </article>
       `).join('');
+      galleryGrid.querySelectorAll('img').forEach(markImgLoaded);
     }
 
     document.querySelectorAll('.filter-btn').forEach(btn => {
