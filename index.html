@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>深港澳五日行</title>
+  <link rel="stylesheet" href="vendor/leaflet.css" />
+  <style>
+    :root {
+      /* Restrained HK Vintage Paper Palette: ONE primary green + warm paper neutrals */
+      --bg: #F6F2E9;
+      --paper: #FFFEFA;
+      --paper-soft: #F1ECE0;
+      --ink: #1C2622;
+      --ink-2: #55625B;
+      --ink-3: #849088;
+      --line: #E3DAC8;
+      --line-strong: #C9BDAA;
+
+      /* Single HK Vintage Primary (Star Ferry / Tram Green) + Warm Bronze muted accent */
+      --primary: #1D4E3E;
+      --primary-soft: #E9F1EE;
+      --bronze: #8A653A;
+      --bronze-soft: #F6EFE3;
+
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+
+      --radius: 12px;
+      --max-w: 1160px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+      font-size: 15px;
+      padding-bottom: 80px;
+    }
+
+    .wrap {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ==================== CLEAN TOPBAR ==================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: rgba(246, 242, 233, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: transparent;
+      border: none;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .nav-btn.active {
+      color: #FFFEFA;
+      background: var(--primary);
+    }
+
+    /* ==================== COMPACT TOP INFO RIBBON ==================== */
+    .info-ribbon {
+      margin: 14px 0 4px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ribbon-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 22px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .ribbon-row.hotels {
+      padding-top: 7px;
+      border-top: 1px dashed var(--line);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .ribbon-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .ribbon-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 1px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .ribbon-val {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ribbon-note {
+      font-weight: 400;
+      color: var(--ink-2);
+      font-size: 12.5px;
+    }
+
+    /* ==================== SECTION HEADING ==================== */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 22px 0 12px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .section-note {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    /* ==================== UNIFIED MAP + DAILY ITINERARY ==================== */
+    .day-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .day-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .day-tab {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink-2);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .day-tab:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .day-tab.active {
+      background: var(--primary);
+      color: #FFFEFA;
+      border-color: var(--primary);
+    }
+
+    .unified-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* Sticky real map on the left */
+    .map-box {
+      position: sticky;
+      top: 72px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      height: 580px;
+      box-shadow: 0 4px 18px rgba(28, 38, 34, 0.04);
+    }
+
+    #tripMap {
+      width: 100%;
+      height: 100%;
+      background: #EFE9DC;
+      z-index: 1;
+    }
+
+    .vintage-tiles .leaflet-tile-pane {
+      filter: sepia(20%) saturate(82%) contrast(98%) brightness(100%);
+    }
+
+    .leaflet-container {
+      font-family: var(--font-sans) !important;
+      background: #EFE9DC !important;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--paper) !important;
+      color: var(--ink) !important;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px !important;
+      box-shadow: 0 8px 24px rgba(28, 38, 34, 0.14) !important;
+    }
+
+    .leaflet-popup-tip {
+      background: var(--paper) !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 10px 13px !important;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFFEFA;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 2.5px solid #FFFEFA;
+      box-shadow: 0 2px 8px rgba(28, 38, 34, 0.28);
+    }
+
+    .map-pin.hotel {
+      background: var(--bronze);
+      width: 30px;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    .leaflet-tooltip.map-tip {
+      background: rgba(255, 254, 250, 0.96);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(28, 38, 34, 0.12);
+      white-space: nowrap;
+    }
+
+    .leaflet-tooltip.map-tip::before { display: none; }
+
+    /* Right side: clean unified daily schedule */
+    .day-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .day-intro {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+    }
+
+    .day-intro h3 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .day-intro p {
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .stop-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      cursor: pointer;
+    }
+
+    .stop-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 4px 16px rgba(28, 38, 34, 0.06);
+    }
+
+    .stop-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary), 0 6px 18px rgba(29, 78, 62, 0.08);
+    }
+
+    .stop-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .stop-time {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--bronze);
+    }
+
+    .stop-locate {
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .stop-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .stop-transit {
+      font-size: 13px;
+      color: var(--primary);
+      background: #F4F7F5;
+      border-radius: 8px;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+    }
+
+    .stop-desc {
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    /* Inline landmark photo preview inside schedule card */
+    .stop-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-story-card {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--paper-soft);
+      cursor: pointer;
+      aspect-ratio: 16 / 10;
+    }
+
+    .mini-story-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .mini-story-card:hover img {
+      transform: scale(1.05);
+    }
+
+    .mini-story-cap {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 18px 10px 7px;
+      background: linear-gradient(transparent, rgba(20, 30, 26, 0.82));
+      color: #FFFEFA;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mini-story-cap span:last-child {
+      font-size: 11px;
+      opacity: 0.85;
+      font-weight: 400;
+    }
+
+    .stop-food {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .stop-food strong {
+      color: var(--ink);
+    }
+
+    /* ==================== HK & MACAU PHOTO STORY GALLERY ==================== */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filter-btn {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #FFFEFA;
+      border-color: var(--primary);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .story-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .story-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 10px 24px rgba(28, 38, 34, 0.08);
+    }
+
+    .story-img-wrap {
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--paper-soft);
+      position: relative;
+    }
+
+    .story-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .story-card:hover .story-img-wrap img {
+      transform: scale(1.04);
+    }
+
+    .story-city-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255, 254, 250, 0.92);
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .story-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .story-name {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .story-sub {
+      font-size: 12.5px;
+      color: var(--bronze);
+      margin-bottom: 8px;
+    }
+
+    .story-excerpt {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.6;
+      margin-bottom: 10px;
+      flex: 1;
+    }
+
+    .story-more {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* ==================== ESSENTIAL PRACTICAL CARDS ==================== */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .tip-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .tip-card h3 {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .tip-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .tip-list li {
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .tip-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .tip-list strong {
+      color: var(--ink);
+    }
+
+    /* ==================== STORY MODAL ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(20, 30, 26, 0.56);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-dialog {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 24, 20, 0.28);
+      position: relative;
+    }
+
+    .modal-hero {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: var(--paper-soft);
+    }
+
+    .modal-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 254, 250, 0.92);
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .modal-close:hover {
+      background: var(--primary);
+      color: #FFFEFA;
+    }
+
+    .modal-content {
+      padding: 22px 26px 26px;
+    }
+
+    .modal-meta {
+      font-size: 12.5px;
+      color: var(--bronze);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .modal-story {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      line-height: 1.85;
+      margin-bottom: 18px;
+    }
+
+    .modal-story p + p {
+      margin-top: 10px;
+    }
+
+    .modal-tip {
+      background: var(--bronze-soft);
+      border-left: 3px solid var(--bronze);
+      border-radius: 0 8px 8px 0;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 920px) {
+      .unified-grid {
+        grid-template-columns: 1fr;
+      }
+      .map-box {
+        position: relative;
+        top: 0;
+        height: 390px;
+      }
+      .tips-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 0 14px; }
+      .topbar-inner { padding: 11px 14px; }
+      .info-ribbon { padding: 10px 14px; }
+      .modal-content { padding: 18px 18px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CLEAN TOP NAVIGATION -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">深港澳五日行</div>
+      <nav class="nav-links">
+        <button class="nav-btn active" onclick="jumpTo('sec-route', this)">每日路线与地图</button>
+        <button class="nav-btn" onclick="jumpTo('sec-stories', this)">景点照片与故事</button>
+        <button class="nav-btn" onclick="jumpTo('sec-tips', this)">赴澳交通与贴士</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- COMPACT TOP FLIGHT & HOTEL RIBBON -->
+    <section class="info-ribbon" aria-label="航班与酒店">
+      <div class="ribbon-row">
+        <span class="ribbon-item">
+          <span class="ribbon-tag">去程</span>
+          <span class="ribbon-val">12.12 19:10–22:00 上海 → 深圳宝安 T3</span>
+          <span class="ribbon-note">春秋 9C7519</span>
+        </span>
+        <span class="ribbon-item">
+          <span class="ribbon-tag">返程</span>
+          <span class="ribbon-val">12.16 19:10 澳门国际机场 → 上海</span>
+        </span>
+      </div>
+      <div class="ribbon-row hotels">
+        <span class="ribbon-item">
+          <span class="ribbon-tag">深圳 2晚</span>
+          <span class="ribbon-val">南山南油服装城轻居</span>
+          <span class="ribbon-note">近南油西站</span>
+        </span>
+        <span class="ribbon-item">
+          <span class="ribbon-tag">香港 1晚</span>
+          <span class="ribbon-val">香港帝京酒店</span>
+          <span class="ribbon-note">旺角东站直通</span>
+        </span>
+        <span class="ribbon-item">
+          <span class="ribbon-tag">澳门 1晚</span>
+          <span class="ribbon-val">澳门英皇娱乐酒店</span>
+          <span class="ribbon-note">新八佰伴旁</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- UNIFIED SECTION 1: REAL MAP + DAILY SCHEDULE -->
+    <section id="sec-route">
+      <div class="section-head">
+        <h2 class="section-title">每日路线与地图</h2>
+        <span class="section-note">点击行程定位地图；点击照片看景点故事</span>
+      </div>
+
+      <div class="day-bar">
+        <div class="day-tabs" id="dayTabs">
+          <button class="day-tab active" data-day="d1">Day 1 · 深圳落地</button>
+          <button class="day-tab" data-day="d2">Day 2 · 深圳南山</button>
+          <button class="day-tab" data-day="d3">Day 3 · 香港环线</button>
+          <button class="day-tab" data-day="d4">Day 4 · 香港→澳门</button>
+          <button class="day-tab" data-day="d5">Day 5 · 澳门返沪</button>
+        </div>
+      </div>
+
+      <div class="unified-grid">
+        <div class="map-box vintage-tiles" id="mapBox">
+          <div id="tripMap"></div>
+        </div>
+
+        <div class="day-stream" id="dayStream"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: HK & MACAU PHOTO STORIES -->
+    <section id="sec-stories">
+      <div class="section-head">
+        <h2 class="section-title">沿途景点照片与故事</h2>
+        <span class="section-note">先看清长什么样，点进去读背后的历史与港片记忆</span>
+      </div>
+
+      <div class="filter-row" id="galleryFilters">
+        <button class="filter-btn active" data-city="all">全部景点</button>
+        <button class="filter-btn" data-city="hk">香港</button>
+        <button class="filter-btn" data-city="mo">澳门</button>
+        <button class="filter-btn" data-city="sz">深圳</button>
+      </div>
+
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- SECTION 3: PRACTICAL TIPS & BUDGET -->
+    <section id="sec-tips">
+      <div class="section-head">
+        <h2 class="section-title">赴澳交通、支付与行前速查</h2>
+        <span class="section-note">省钱优先、单背包轻装版本</span>
+      </div>
+
+      <div class="tips-grid">
+        <div class="tip-card">
+          <h3>香港去澳门：金巴（最省钱）vs 喷射飞航</h3>
+          <ul class="tip-list">
+            <li><strong>最推荐 · 港珠澳大桥金巴（全程约 ¥96/人）：</strong>在旺角弥敦道坐城巴 A21 到港珠澳大桥香港口岸（HK$34.6），过关坐金巴跨海（日间 HK$65，每 5–10 分钟一班，现场或微信随买随走），到澳门口岸坐 101X 公交（6 MOP）即到英皇酒店附近。比坐船每人省一百多。</li>
+            <li><strong>备选 · 喷射飞航普通船（约 ¥160–180/人）：</strong>它不是飞机，只是最常见的普通高速客轮公司。从上环港澳码头出发约 55 分钟到澳门外港码头，若选坐船提前 1–2 天在网上买电子票更便宜。</li>
+          </ul>
+        </div>
+
+        <div class="tip-card">
+          <h3>支付方式、现金与港卡</h3>
+          <ul class="tip-list">
+            <li><strong>日常扫码：</strong>地铁、香港巴士、天星小轮直接用内地微信「搭车码」或支付宝「出行」切香港即可刷码过闸，绝大多数商场和连锁店也支持微信支付宝。</li>
+            <li><strong>少量港币现金：</strong>香港部分老字号茶餐厅（胜香园、兰芳园等）和澳门街边小摊、公交仍常用现金。提前换 <strong>HK$500–800 散钞</strong>（多要 20/50/100 面额），港币在澳门 1:1 通用，不必单独换澳门币。</li>
+            <li><strong>不用办港卡：</strong>纯旅游完全用不上，排队开户会白白浪费半天时间。</li>
+          </ul>
+        </div>
+
+        <div class="tip-card">
+          <h3>电话卡与上网流量</h3>
+          <ul class="tip-list">
+            <li><strong>不用买实体香港电话卡：</strong>直接在支付宝搜「境外上网」或运营商 App（移动用「无忧行」）买 <strong>3 日港澳漫游流量包</strong>（约 ¥30–50）。</li>
+            <li>过关后在手机设置里打开「数据漫游」即可自动连网，既不拔主卡，也不影响接收内地银行和航班短信。</li>
+          </ul>
+        </div>
+
+        <div class="tip-card">
+          <h3>单背包与行前确认</h3>
+          <ul class="tip-list">
+            <li><strong>证件签注：</strong>出发前务必确认港澳通行证上有有效的「香港 1 次 + 澳门 1 次」签注。</li>
+            <li><strong>缆车购票：</strong>太平山顶缆车总站不能直接刷八达通进闸，建议提前一天在网上买好单程电子票（HK$82）扫码入闸；上山后去免费卢吉道看夜景，下山坐 15 路巴士直达天星码头。</li>
+            <li><strong>穿衣与随身品：</strong>12 月深港澳约 16–23°C，白天暖和但海边和山顶风大，带一件轻便防风外套、舒服的运动鞋、英标三脚转换插头，随身液体单瓶不超过 100ml。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- STORY MODAL -->
+  <div class="modal-backdrop" id="storyModal" onclick="if(event.target===this) closeStory()">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-hero">
+        <img id="modalImg" src="" alt="" />
+        <button class="modal-close" onclick="closeStory()" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="modal-meta" id="modalMeta"></div>
+        <h3 class="modal-title" id="modalTitle"></h3>
+        <div class="modal-story" id="modalStory"></div>
+        <div class="modal-tip" id="modalTip"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script>
+    function jumpTo(id, btn) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const el = document.getElementById(id);
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 64, behavior: 'smooth' });
+    }
+
+    // ==================== WGS-84 -> GCJ-02 FOR AMAP ====================
+    function transformLat(x, y) {
+      let ret = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+      ret += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+      ret += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3;
+      ret += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3;
+      return ret;
+    }
+    function transformLng(x, y) {
+      let ret = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+      ret += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+      ret += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3;
+      ret += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3;
+      return ret;
+    }
+    function toGcj02(lat, lng) {
+      const a = 6378245.0, ee = 0.00669342162296594323;
+      let dLat = transformLat(lng - 105.0, lat - 35.0);
+      let dLng = transformLng(lng - 105.0, lat - 35.0);
+      const radLat = lat / 180.0 * Math.PI;
+      let magic = 1 - ee * Math.pow(Math.sin(radLat), 2);
+      const sqrtMagic = Math.sqrt(magic);
+      dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+      dLng = (dLng * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+      return [lat + dLat, lng + dLng];
+    }
+
+    // ==================== LANDMARK STORIES & REAL PHOTOS ====================
+    const STORIES = {
+      hk_mongkok: {
+        city: 'hk',
+        cityLabel: '香港 · 九龙',
+        name: '旺角街市与金鱼街',
+        sub: 'Mong Kok · 王家卫镜头里的市井烟火',
+        img: 'images/hk_mongkok.jpg',
+        excerpt: '全球人口密度最高的街区之一，抬眼是纵横交错的旧街巷与招牌，楼下是半个世纪未变的金鱼袋和茶餐厅。',
+        paragraphs: [
+          '旺角原本叫「芒角」，因为早年满地长着芒草，地形像一只伸入海中的牛角。二十世纪中叶之后，这里演变成九龙最热闹的平民商业中心，无数老港片里的江湖故事、追逐戏和霓虹夜色都在这几条纵横交错的窄街里取景。',
+          '酒店旁步行几分钟就是著名的通菜街「金鱼街」。早在 1950 年代，小贩们挑着担子在街头卖金鱼，后来因为租金寸土寸金，店家发明了把观赏鱼装进充氧透明塑料袋、用记号笔写上价钱挂满整面墙的奇观。这不仅是老香港的市井智慧，也成了《旺角卡门》与港风摄影里最具代表性的画面。'
+        ],
+        tip: '逛吃建议：从帝京酒店步行 7 分钟可达太子「金华冰厅」（鲜油菠萝油+奶茶，人均 HK$50）和「一点心」（平价米其林点心）；旺角地铁站 B3 口天桥是俯拍港风街景的经典机位。'
+      },
+      hk_central: {
+        city: 'hk',
+        cityLabel: '香港 · 港岛',
+        name: '中环半山扶梯与大馆',
+        sub: 'Central Mid-Levels · 《重庆森林》的漫长上坡路',
+        img: 'images/hk_central.jpg',
+        excerpt: '全长 800 米的户外有盖自动扶梯，一头连着百年街市，一头穿过旧警署大馆与苏豪斜巷。',
+        paragraphs: [
+          '1993 年启用的中环至半山自动扶梯，初衷是为了让住在中半山的居民上班少爬几段陡峭石阶。它每天上午下行、十点后改为单向上行，把摩天大楼林立的金融中心和藏在山腰的老旧唐楼奇妙地缝在了一起。',
+          '王家卫拍《重庆森林》时，特意把梁朝伟演的编号 663 警察的家设在扶梯边——王菲每天趴在扶梯栏杆上偷看他家窗口的镜头，让这条原本普通的通勤通道成了影迷心中的朝圣地。扶梯旁的「大馆」则是 1864 年建成的旧中区警署与域多利监狱，红砖拱廊与铁窗完好保留，现在免费开放为艺术与历史空间。'
+        ],
+        tip: '逛吃建议：扶梯只能上行不能下行，顺路逛完中环街市、大馆和石板街后，千万别错过藏在巷子里的百年露天大排档「胜香园」（番茄牛肉面）和斜对面的「兰芳园」（丝袜奶茶鼻祖），记得带港币现金。'
+      },
+      hk_peak_tram: {
+        city: 'hk',
+        cityLabel: '香港 · 太平山',
+        name: '太平山顶缆车',
+        sub: 'Peak Tram · 1888 年通车的亚洲第一条缆索铁路',
+        img: 'images/hk_peak_tram.jpg',
+        excerpt: '沿着近 45 度陡坡缓慢爬升的墨绿色复古车厢，车窗外整排摩天高楼都会神奇地倾斜。',
+        paragraphs: [
+          '在没有冷气的 19 世纪，香港总督和洋商为了避暑纷纷搬到凉爽的太平山顶，但当年上山只能靠人力轿夫扛着走两小时陡坡。1888 年 5 月，全亚洲第一条钢缆铁路「山顶缆车」正式通车，把上山时间压缩到了 8 分钟。',
+          '最初的缆车甚至分头等、二等和三等座，头等车厢最前排永远留给港督。一百三十多年过去了，如今已换上第六代标志性「山顶缆车绿」涂装车厢，但沿途 27 度以上的坡度依然让乘客产生一种独特的视觉错觉——当你贴着车窗看外面的中环高楼，会感觉整座城市都向山坡歪了过去。'
+        ],
+        tip: '实操贴士：总站不能直接刷八达通进闸，提前一天网购单程电子票（HK$82）扫码最省时间；上车抢右侧靠窗位视野最震撼。'
+      },
+      hk_peak_view: {
+        city: 'hk',
+        cityLabel: '香港 · 太平山顶',
+        name: '卢吉道与维港百万夜景',
+        sub: 'Lugard Road · 免费无遮挡的百年山腰栈道',
+        img: 'images/hk_peak_view.jpg',
+        excerpt: '比收费观景台更安静开阔的百年凌空栈道，17:41 守一场从落日余晖到万家灯火的维港变装。',
+        paragraphs: [
+          '很多人上太平山顶只知道排队买票登凌霄阁摩天台，其实出凌霄阁正门往右拐，有一条建于 1913 年的古老环山步道叫「卢吉道」。当年工程师为了绕过悬崖，在半山腰硬生生架起一段凌空栈道，老树气根垂在路边，转过一个弯，整个维多利亚港就会毫无遮挡地铺在脚下。',
+          '12 月中旬香港日落在 17:41 左右。傍晚五点半站在栈道边，能亲眼看着夕阳把中环玻璃幕墙染成琥珀色，随后天色转成深蓝，两岸数以百计的高楼一盏接一盏亮起灯火，真正看懂「东方之珠」四个字的由来。'
+        ],
+        tip: '下山贴士：看完夜景不必排下山缆车长队，去山顶广场底层坐 15 路双层城巴（HK$12），坐二层前排一路盘山看港岛灯光，约 30 分钟直接送到中环天星码头。'
+      },
+      hk_star_ferry: {
+        city: 'hk',
+        cityLabel: '香港 · 维多利亚港',
+        name: '天星小轮',
+        sub: 'Star Ferry · 几块钱坐进 1888 年的维港晚风',
+        img: 'images/hk_star_ferry.jpg',
+        excerpt: '绿白双色船身、可前后翻转的木质靠背椅，曾被《国家地理》列为人生必游的渡海体验。',
+        paragraphs: [
+          '天星小轮的渊源可以追溯到 1880 年，一位叫米泰华拉的波斯商人买下一艘蒸汽船，专门往返中环与尖沙咀。后来船队所有船只都以「星」字命名——午星、辉星、晨星、夜星，并漆上了经典的白底墨绿船身。',
+          '即便今天海底隧道和过海地铁几分钟就能穿过维港，天星小轮依然保留着百年前的样子：船员穿着海事制服抛缆绳，木头长椅的靠背可以顺着航向轻轻一推前后翻转。花上 5 块钱港币，坐在上层靠栏杆的位置，听着柴油机低沉的突突声晃过海面，海风里全是最地道的香港味道。'
+        ],
+        tip: '体验建议：中环 7 号码头坐到尖沙咀仅 8 分钟，平日上层 HK$5，支持微信/支付宝香港乘车码，强烈推荐晚上坐，海面灯影最好看。'
+      },
+      hk_tst: {
+        city: 'hk',
+        cityLabel: '香港 · 尖沙咀',
+        name: '尖沙咀钟楼与星光大道',
+        sub: 'Tsim Sha Tsui · 百年红砖火车站旧址与港片记忆',
+        img: 'images/hk_tst.jpg',
+        excerpt: '44 米高的百年红砖钟楼是旧九广铁路总站仅存的遗迹，沿着海滨长廊一路收集香港电影黄金时代的掌印。',
+        paragraphs: [
+          '下天星小轮抬头就能看见那座高耸的红砖花岗岩钟楼。它建于 1915 年，曾是连接香港与内地的旧九广铁路尖沙咀总站的一部分。当年无数漂泊的人坐着蒸汽火车一路南下，看见这座钟楼便知道抵达了维港海边。1978 年旧火车站拆除，市民联名请愿才保住了这座钟楼。',
+          '从钟楼往东走便是星光大道，海边木栏杆上刻着梅艳芳、周润发、梁朝伟、王家卫等上百位香港电影人的手印，还有李小龙迎风起势的铜像。每晚 20:00 维港两岸准时上演免费的「幻彩咏香江」灯光音乐秀。'
+        ],
+        tip: '逛吃建议：看完 20:00 灯光秀可以去旁边的 K11 MUSEA 逛逛艺术空间，饿了顺路在尖沙咀吃华嫂冰室或祥兴记生煎，再坐荃湾线回旺角睡觉。'
+      },
+      hzmb: {
+        city: 'mo',
+        cityLabel: '港珠澳 · 跨海通道',
+        name: '港珠澳大桥与金巴',
+        sub: 'HZMB · 55 公里跨海长龙与海底沉管隧道',
+        img: 'images/hzmb.jpg',
+        excerpt: '世界最长的跨海桥隧工程，坐双层金巴二层前排穿过伶仃洋与海底隧道，40 分钟从香港驶入澳门。',
+        paragraphs: [
+          '港珠澳大桥全长 55 公里，把香港大屿山、澳门和珠海连成一线。为了不影响伶仃洋主航道的万吨巨轮通行和旁边香港机场的航班起降，工程团队在海中央造出东西两座人工岛，让双向六车道的公路突然潜入 40 多米深的海底沉管隧道，再从另一座岛破海而出。',
+          '穿梭其间的香槟金色大巴被亲切地叫做「金巴」。对预算有限的旅行者来说，花 65 港币坐在大巴上层前排，一边看着波光粼粼的海面和斜拉索桥塔从车窗掠过，一边省下一百多块船票钱，本身就是一程很值回票价的风景。'
+        ],
+        tip: '实操贴士：旺角弥敦道坐 A21 巴士到香港口岸，过关后买金巴票（全天滚动发车不用提前抢），到澳门口岸坐 101X 公交直达英皇酒店附近。'
+      },
+      mo_lisboa: {
+        city: 'mo',
+        cityLabel: '澳门 · 半岛',
+        name: '新葡京与南湾老城夜色',
+        sub: 'Grand Lisboa · 像巨型莲花落进旧街巷的魔幻地标',
+        img: 'images/mo_lisboa.jpg',
+        excerpt: '走出英皇酒店转个弯，老旧骑楼尽头突然升起一座金光闪耀的巨型莲花大楼，这是澳门最魔幻的赛博切片。',
+        paragraphs: [
+          '澳门半岛最迷人的地方，就是极致的反差感：窄窄的葡式老街、斑驳的铁窗和飘着烧鸭香的小茶餐厅背后，突然拔地而起一座 260 米高的金色莲花建筑——新葡京酒店。它由香港著名建筑师刘荣广设计，造型取意澳门区花莲花与传统羽饰，早已成为街头摄影师最爱的构图背景。',
+          '走路几分钟外的永利澳门大堂里，还藏着免费的「吉祥树与富贵龙」机械穹顶表演：每到整点，十二生肖金顶缓缓打开，一棵镶满金箔的巨树从地面升起，灯光随四季色彩流转。'
+        ],
+        tip: '逛吃建议：英皇娱乐酒店出门步行 3 分钟就是米其林推荐平价老店「陈光记烧味饭店」（黑椒烧鸭饭），步行 4 分钟是「玛嘉烈蛋挞」，晚上散步极舒服。'
+      },
+      mo_stpaul: {
+        city: 'mo',
+        cityLabel: '澳门 · 世遗老城',
+        name: '大三巴牌坊与大炮台',
+        sub: 'Ruins of St. Paul’s · 1835 年大火留下的花岗岩立面',
+        img: 'images/mo_stpaul.jpg',
+        excerpt: '它原本并不是牌坊，而是 400 年前远东最大天主教堂被大火焚毁后唯一屹立不倒的前壁。',
+        paragraphs: [
+          '「三巴」其实是圣保禄（São Paulo）的粤语译音。这座教堂始建于 1602 年，由意大利神父设计、日本基督徒工匠与中国石匠共同雕凿，所以在巴洛克式的欧式石墙上，仔细看竟然能找到汉字铭文、菊花、牡丹和中国传统狮子浮雕，是罕见的东西方文明混血杰作。',
+          '1835 年冬天一场大火烧毁了教堂的木质主体，唯独这面厚重的花岗岩正立面奇迹般留了下来，因为远看像中国传统牌坊，澳门人便亲切地叫它「大三巴牌坊」。从右侧阶梯走上相邻的百年大炮台，旧大炮正对着远处的金色新葡京，一眼看尽澳门四百年。'
+        ],
+        tip: '拍照贴士：从英皇酒店步行约 12 分钟即达，建议上午 10 点前到人最少；左侧粉黄色的「恋爱巷」和右侧「大炮台」都在 2 分钟步程内。'
+      },
+      mo_senado: {
+        city: 'mo',
+        cityLabel: '澳门 · 世遗老城',
+        name: '议事亭前地与玫瑰圣母堂',
+        sub: 'Senado Square · 南欧黑白波浪石板广场',
+        img: 'images/mo_senado.jpg',
+        excerpt: '从葡萄牙运来的黑白碎石铺成海浪图案，鹅黄与粉绿的欧式骑楼围出澳门最温柔的早晨。',
+        paragraphs: [
+          '几百年来，议事亭前地一直是澳门半岛的市中心。1990 年代，澳门专门请来葡萄牙石匠，用黑色玄武岩和白色石灰岩小块手工敲打拼出起伏的海浪花纹，象征航海时代与海为伴的城市记忆。',
+          '顺着波浪石板路往里走两分钟，就能撞见一栋通体鹅黄色配墨绿百叶窗的「玫瑰圣母堂」。它始建于 1587 年，最初用木板搭建，本地人也叫它「板樟堂」，推开木门里面安静凉爽，和门外热闹的手信街判若两个世界。'
+        ],
+        tip: '早餐推荐：来议事亭前地前，顺路去新马路老店「盛记白粥」吃碗绵密白粥配煎萝卜糕（人均 MOP 30），或去「义顺牛奶公司」喝碗双皮奶。'
+      },
+      mo_guanye: {
+        city: 'mo',
+        cityLabel: '澳门 · 氹仔旧城',
+        name: '氹仔官也街',
+        sub: 'Rua do Cunha · 一百多米装下澳门半城味道',
+        img: 'images/mo_guanye.jpg',
+        excerpt: '从清代小渔村旧街变成全澳门人气最旺的美食小巷，猪扒包、葡挞、牛杂和百年饼铺挤得热气腾腾。',
+        paragraphs: [
+          '官也街只有短短 115 米，名字来自 1850 年代一位颇受当地人爱戴的澳门总督官也（Pedro Alexandrino da Cunha）。过去氹仔是一个独立离岛渔村，街上开着杂货铺、当铺和街坊茶室，建筑都漆成薄荷绿、鹅黄和砖红色。',
+          '1983 年这里成为澳门第一条行人专用区，百年老字号「晃记饼家」、莫義記大菜糕、安德鲁蛋挞和一众猪扒包、咖喱牛杂档口聚集于此。比起豪华度假村里的餐厅，这里十几到几十块钱就能一路边走边吃，是最接地气的澳门烟火气。'
+        ],
+        tip: '必吃清单：世記咖啡厚蛋猪扒包、安德鲁葡挞、泽贤记葡挞鸡蛋仔、老DAY牛杂。小摊备一点港币散钞最方便。'
+      },
+      mo_cotai: {
+        city: 'mo',
+        cityLabel: '澳门 · 路氹金光大道',
+        name: '威尼斯人、伦敦人与巴黎人',
+        sub: 'Cotai Strip · 填海造出的微缩欧洲奇观',
+        img: 'images/mo_cotai.jpg',
+        excerpt: '二十年前这里还是一片浅海，如今三座相连的室内度假城把大运河、大本钟和埃菲尔铁塔搬到了一起。',
+        paragraphs: [
+          '你脚下的路氹城，在 1990 年代之前其实是一片连接氹仔和路环的浅海滩涂。澳门填海造陆之后，在金光大道两侧建起了一连串巨型主题度假村：威尼斯人三楼的天花板是一整片永不天黑的人造蓝天白云，贡多拉船夫摇着橹在室内运河唱意大利歌剧。',
+          '穿过空调连廊，隔壁就是把英国国会大厦、1:1 比例大本钟和红色双层巴士搬来的「伦敦人」，以及按原版二分之一比例竖起铁塔的「巴黎人」。因为室内天桥全部连通，走起来不晒不累，而且离澳门机场只有不到十分钟车程。'
+        ],
+        tip: '返程巧用：逛完后直接在威尼斯人或伦敦人巴士站搭免费机场发财车，约 8 分钟直达澳门国际机场赶 19:10 航班。'
+      },
+      sz_nantou: {
+        city: 'sz',
+        cityLabel: '深圳 · 南山',
+        name: '南头古城',
+        sub: '东晋建城 · 深港共同的 1700 年历史原点',
+        img: 'images/sz_nantou.jpg',
+        excerpt: '深圳并非只有四十年历史——明清时期这里曾是管辖今天深圳与香港两地的新安县治所在。',
+        paragraphs: [
+          '很多人以为深圳是一座没有历史的年轻新城，但走进南头古城斑驳的南城门就会发现，早在东晋咸和六年（331 年）这里便设了东官郡治。明万历年间设立新安县后，如今的香港岛与九龙当年都在这座古城的管辖范围之内，因此这里被称为「深港历史之根」。',
+          '经过城市微更新后，古老的岭南青砖屋、东莞会馆、新安县衙与现代独立咖啡馆、买手店和糖水铺奇妙地融在一条街上，很适合作为去香港之前的第一站。'
+        ],
+        tip: '玩法建议：免费免预约，从酒店打车或坐地铁 20 分钟即达，上午十点人少最好拍，顺便在古城里解决午餐。'
+      },
+      sz_bay: {
+        city: 'sz',
+        cityLabel: '深圳 · 深圳湾',
+        name: '深圳湾公园与跨海大桥',
+        sub: '出地铁即见海 · 十二月越冬候鸟与橘子海日落',
+        img: 'images/sz_bay.jpg',
+        excerpt: '地铁口走出来二十米就是一望无际的海岸栈道，对岸山影即是香港元朗。',
+        paragraphs: [
+          '深圳湾公园最出圈的一句话叫「出地铁口就看海」。长达 13 公里的滨海红树林湿地，是东亚—澳大利西亚候鸟迁徙线上的重要驿站。每年 12 月，成千上万只红嘴鸥、黑脸琵鹭和白鹭飞来过冬，傍晚涨潮时海鸥贴着栈道低飞。',
+          '向西望去，横跨海面的就是连接南山与香港的深圳湾公路大桥。12 月中旬大约 17:41 日落，提前半小时到海边，很容易遇上整片海面变成橘子汽水色的晚霞。'
+        ],
+        tip: '贴士：坐地铁到深圳湾公园站 D2 口出站即海；12 月傍晚海风偏大，记得带件薄防风外套。'
+      },
+      sz_seaworld: {
+        city: 'sz',
+        cityLabel: '深圳 · 蛇口',
+        name: '海上世界与明华轮',
+        sub: '停泊在陆地上的法国传奇邮轮',
+        img: 'images/sz_seaworld.jpg',
+        excerpt: '一艘 1962 年戴高乐亲自剪彩的远洋巨轮，八十年代驶进蛇口湾，后来填海成了永远不离港的地标。',
+        paragraphs: [
+          '停在海上世界广场水池中央的那艘白色巨轮「明华轮」，并非模型，而是一艘真正在大西洋和印度洋服役过的远洋邮轮。它原名「昂塞维尔号」，1962 年在法国下水时由戴高乐总统剪彩，后来被中国购入改为客轮，1983 年驶抵蛇口改造为中国第一座海上旅游中心，邓小平次年视察时亲笔题下「海上世界」四个字。',
+          '后来随着蛇口填海开发，大海变成了广场，明华轮便成了「停在陆地上的船」。周日晚上 19:00 起，船前水池每半小时有一场免费音乐喷泉，旁边的蛇口老街则藏着地道的平价粽子、煲仔饭与凉茶铺。'
+        ],
+        tip: '贴士：周日晚 19:00–21:00 共 5 场免费水秀，可免费登明华轮甲板看；从这里回南油酒店只需十多分钟。'
+      }
+    };
+
+    // ==================== UNIFIED DAILY DATA (CONCISE TRANSIT + PHOTOS) ====================
+    const DAYS = {
+      d1: {
+        title: 'Day 1 · 12月12日（周六）深圳落地安顿',
+        summary: '春秋 9C7519 落地宝安机场，单背包不用等行李，坐地铁直奔南油住下吃夜宵。',
+        stops: [
+          {
+            time: '22:00 – 22:55',
+            title: '宝安机场 T3 → 南山南油服装城轻居酒店',
+            transit: '地铁约 40 分钟（¥5）：机场坐地铁到南油西站，出站步行 4 分钟即达酒店。若航班晚点过 22:45 可直接打车（约 35 分钟）。',
+            desc: '无托运行李落地很快出站，地铁上就可以提前点好广式夜宵外卖送到酒店。',
+            food: '<strong>夜宵推荐：</strong>华辉肠粉王（现磨肠粉/艇仔粥，人均 ¥35，营业至 02:00）或金稻园砂锅粥南油店（人均 ¥60，营业至 03:00）。',
+            lat: 22.6254, lng: 113.8147, pin: '1', short: '宝安机场 T3', dir: 'right'
+          },
+          {
+            time: '23:05 起',
+            title: '入住南山南油服装城轻居酒店',
+            transit: '地址：南山区东滨路3014号（近 9 号线南油西站 A 口）',
+            desc: '洗漱吃碗热粥早点休息，养足精神明天逛南山。',
+            lat: 22.5122, lng: 113.9136, pin: '住', hotel: true, short: '南油亚朵轻居', dir: 'left'
+          }
+        ],
+        path: [
+          [22.6254, 113.8147], [22.5960, 113.8540], [22.5582, 113.8805],
+          [22.5370, 113.8977], [22.5236, 113.9022], [22.5122, 113.9136]
+        ]
+      },
+
+      d2: {
+        title: 'Day 2 · 12月13日（周日）深圳南山一日慢游',
+        summary: '上午南头古城逛老街，下午华侨城喝咖啡、深圳湾蹲 17:41 橘子海日落，晚上海上世界看喷泉吃蛇口老街。',
+        stops: [
+          {
+            time: '10:00 – 12:30',
+            title: '南头古城 · 逛历史老街与午餐',
+            transit: '从酒店坐地铁约 20 分钟（或打车 15 分钟）直达古城南门。',
+            desc: '深圳最有历史感的老街区，免费免预约，上午十点人少最好拍，顺便在街里吃午饭。',
+            stories: ['sz_nantou'],
+            food: '<strong>平价午餐：</strong>九街糖水（双皮奶/杨枝甘露）、古城内潮汕牛肉粿条或烧腊饭（人均 ¥35–50），也可小程序提前点阿嬷手作。',
+            lat: 22.5435, lng: 113.9206, pin: '1', short: '南头古城', dir: 'top'
+          },
+          {
+            time: '13:15 – 15:15',
+            title: '华侨城创意文化园（OCT-LOFT）',
+            transit: '地铁约 35 分钟（或打车 20 分钟）至侨城东一带。',
+            desc: '旧厂房改造成的绿荫文艺园区，逛逛旧天堂书店、买手店，找家咖啡馆歇脚。（如果想更轻松，下午也可跳过这里直接去深圳湾人才公园看海。）',
+            lat: 22.5382, lng: 113.9937, pin: '2', short: '华侨城创意园', dir: 'top'
+          },
+          {
+            time: '15:45 – 18:00',
+            title: '深圳湾公园 · 海鸥与 17:41 橘子海日落',
+            transit: '从华侨城打车约 12 分钟（¥20）直达深圳湾公园地铁站 D2 口，出站即海。',
+            desc: '12 月正好是候鸟季，海边能看到大批海鸥和对岸香港山影。提前半小时占好海边机位，带件薄防风外套。',
+            stories: ['sz_bay'],
+            lat: 22.5211, lng: 113.9951, pin: '3', short: '深圳湾公园', dir: 'bottom'
+          },
+          {
+            time: '18:30 – 21:00',
+            title: '海上世界喷泉秀 & 蛇口老街晚餐 → 回酒店',
+            transit: '地铁约 30 分钟到海上世界；逛完坐地铁回酒店不到 20 分钟（打车 12 分钟）。',
+            desc: '周日晚上 19:00–21:00 每半小时有一场免费音乐喷泉，可以免费登上明华轮甲板俯瞰。',
+            stories: ['sz_seaworld'],
+            food: '<strong>平价晚餐（避开高价西餐）：</strong>步行 10 分钟到蛇口老街吃嘉华小吃（蛋黄粽+煲仔饭，人均 ¥35）、百草堂凉茶铺或蛇口德记烧腊。',
+            lat: 22.4828, lng: 113.9168, pin: '4', short: '海上世界', dir: 'bottom'
+          }
+        ],
+        extraPins: [{ lat: 22.5122, lng: 113.9136, pin: '住', hotel: true, short: '南油轻居', dir: 'left' }],
+        path: [
+          [22.5122, 113.9136], [22.5435, 113.9206], [22.5382, 113.9937],
+          [22.5211, 113.9951], [22.5209, 113.9685], [22.4828, 113.9168], [22.5122, 113.9136]
+        ]
+      },
+
+      d3: {
+        title: 'Day 3 · 12月14日（周一）福田口岸过关 · 香港经典环线',
+        summary: '福田口岸过关直达旺角东帝京酒店 → 旺角午餐 → 中环 → 太平山顶缆车日落夜景 → 夜晚天星小轮 → 20:00 维港灯光秀。',
+        stops: [
+          {
+            time: '08:30 – 11:00',
+            title: '福田口岸过关 → 香港帝京酒店存包',
+            transit: '深圳坐地铁约 40 分钟到福田口岸（周一早高峰地铁比打车稳）；过关后直接坐港铁东铁线 45 分钟直达旺角东，出站连廊就是帝京酒店。',
+            desc: '周一工作日过关快，进香港后打开手机漫游，微信/支付宝乘车码即可刷地铁。到帝京酒店先免费寄存背包，轻装出发。',
+            lat: 22.5159, lng: 114.0672, pin: '关', short: '福田口岸', dir: 'right'
+          },
+          {
+            time: '11:15 – 13:45',
+            title: '旺角市井漫步 & 港式平价午餐',
+            transit: '帝京酒店出门步行 5–8 分钟即可逛遍旺角核心街区。',
+            desc: '逛金鱼街、旺角站 B3 口港风天桥、波鞋街与女人街，感受最热闹的老九龙气息。',
+            stories: ['hk_mongkok'],
+            food: '<strong>平价经典：</strong>金华冰厅（菠萝油+冻奶茶，人均 HK$50，距酒店走 7 分钟）、一点心（平价米其林点心，人均 HK$80）或街头肥姐小食卤味串。',
+            lat: 22.3236, lng: 114.1726, pin: '住', hotel: true, short: '香港帝京酒店', dir: 'right'
+          },
+          {
+            time: '14:00 – 15:55',
+            title: '中环 Citywalk & 百年大排档下午茶',
+            transit: '从旺角东坐东铁线过海换港岛线约 18 分钟即到中环。',
+            desc: '顺路走不回头：中环街市时钟楼梯 → 半山自动扶梯（仅上行）→ 大馆旧警署 → 嘉咸街壁画与石板街。',
+            stories: ['hk_central'],
+            food: '<strong>经典老店（备现金）：</strong>胜香园露天铁皮大排档（番茄牛肉面+柠蜜脆脆，人均 HK$55）和斜对面的兰芳园（丝袜奶茶鼻祖）。',
+            lat: 22.2830, lng: 114.1544, pin: '2', short: '中环街市', dir: 'left', secondary: true
+          },
+          {
+            time: '16:00 – 19:00',
+            title: '太平山顶缆车 · 免费卢吉道看日落与维港夜景',
+            transit: '中环步行 12 分钟到花园道山顶缆车总站（提前网购单程票 HK$82 扫码入闸）；下山坐 15 路双层巴士（HK$12）直达中环码头，省去排缆车长队。',
+            desc: '上山坐右侧靠窗位看楼群倾斜奇观。到山顶别买收费摩天台，右转走免费的卢吉道 15 分钟，看 17:41 日落一路亮到全城灯火。',
+            stories: ['hk_peak_tram', 'hk_peak_view'],
+            lat: 22.2713, lng: 114.1498, pin: '3', short: '太平山顶', dir: 'bottom'
+          },
+          {
+            time: '19:30 – 21:15',
+            title: '夜晚天星小轮 → 尖沙咀 20:00 灯光秀 → 回酒店',
+            transit: '中环 7 号码头坐天星小轮上层（HK$5，8 分钟）到尖沙咀；逛完坐地铁约 15 分钟回旺角酒店。',
+            desc: '下船走 3 分钟到钟楼海滨，刚好接上 20:00 免费「幻彩咏香江」，再沿星光大道打卡李小龙雕像和明星手印。',
+            stories: ['hk_star_ferry', 'hk_tst'],
+            food: '<strong>晚餐推荐：</strong>尖沙咀华嫂冰室（菠萝包/猪扒米线，人均 HK$70）或祥兴记生煎包（HK$40），也可回旺角吃宵夜。',
+            lat: 22.2934, lng: 114.1722, pin: '4', short: '尖沙咀维港', dir: 'right', secondary: true
+          }
+        ],
+        path: [
+          [22.5122, 113.9136], [22.5407, 114.0695], [22.5159, 114.0672],
+          [22.4446, 114.1705], [22.3826, 114.1873], [22.3236, 114.1726],
+          [22.2790, 114.1655], [22.2830, 114.1544], [22.2713, 114.1498],
+          [22.2869, 114.1607], [22.2934, 114.1722], [22.3236, 114.1726]
+        ]
+      },
+
+      d4: {
+        title: 'Day 4 · 12月15日（周二）香港早茶 → 港珠澳大桥赴澳门',
+        summary: '睡到自然醒退房背上包吃早茶，下午经港珠澳大桥坐金巴省钱赴澳门，傍晚入住英皇酒店逛半岛夜景。',
+        stops: [
+          {
+            time: '09:30 – 13:15',
+            title: '退房吃港式早茶 & 自由轻逛',
+            transit: '单背包退房直接带走，无需再折返酒店。',
+            desc: '慢悠悠体验传统推车早茶，上午可顺路去油麻地警署、庙街或尖沙咀买小熊饼干等伴手礼。',
+            food: '<strong>早茶推荐：</strong>旺角伦敦大酒楼（传统推车早茶，人均 HK$80，距酒店步行 10 分钟）或棋哥烧鹅饭。',
+            lat: 22.3236, lng: 114.1726, pin: '1', short: '旺角出发', dir: 'right'
+          },
+          {
+            time: '13:30 – 16:30',
+            title: '经港珠澳大桥坐「金巴」赴澳门（预算最省）',
+            transit: '旺角弥敦道坐城巴 A21（HK$34.6）到香港口岸 → 过关坐金巴跨海（HK$65，5–10分钟一班随买随走）→ 澳门口岸坐 101X 公交（6 MOP）到殷皇子马路，走 4 分钟进酒店。全程约 ¥96/人。',
+            desc: '坐金巴上层前排跨过伶仃洋和海底隧道风景极好，比坐喷射飞航船票每人省下一百多元。（若想坐船，也可去上环港澳码头坐喷射飞航 55 分钟到外港码头。）',
+            stories: ['hzmb'],
+            lat: 22.3178, lng: 113.9511, pin: '2', short: '大桥香港口岸', dir: 'top'
+          },
+          {
+            time: '17:15 – 21:30',
+            title: '入住英皇娱乐酒店 · 半岛老字号晚餐与夜景',
+            transit: '酒店就在澳门半岛中心，出门全靠步行。',
+            desc: '办入住放下包，步行去新葡京拍地标夜景、去永利澳门看免费整点吉祥树与湖畔喷泉。',
+            stories: ['mo_lisboa'],
+            food: '<strong>出门 5 分钟内平价美食：</strong>陈光记烧味饭店（黑椒烧鸭饭，人均 MOP 65，走 3 分钟）、玛嘉烈蛋挞（走 4 分钟）、黄枝记云吞面（议事亭前地）。',
+            lat: 22.1905, lng: 113.5408, pin: '住', hotel: true, short: '英皇娱乐酒店', dir: 'left'
+          }
+        ],
+        extraPins: [{ lat: 22.2022, lng: 113.5753, pin: '关', short: '大桥澳门口岸', dir: 'top' }],
+        path: [
+          [22.3236, 114.1726], [22.3512, 114.0725], [22.3178, 113.9511],
+          [22.2852, 113.8350], [22.2560, 113.7050], [22.2022, 113.5753],
+          [22.1905, 113.5408]
+        ]
+      },
+
+      d5: {
+        title: 'Day 5 · 12月16日（周三）澳门半岛老城 → 官也街与金光大道 → 返沪',
+        summary: '上午步行玩遍大三巴世遗圈，中午坐公交到氹仔吃官也街、打卡威尼斯人/伦敦人，傍晚 8 分钟直达澳门机场赶 19:10 航班。',
+        stops: [
+          {
+            time: '09:00 – 12:00',
+            title: '大三巴、玫瑰堂与议事亭前地（全程步行）',
+            transit: '从英皇娱乐酒店出发步行约 2.5 公里闭环，零交通费。',
+            desc: '早上吃碗平价白粥或葡挞，顺路走议事亭前地 → 玫瑰圣母堂 → 大三巴牌坊（10 点前人少）→ 恋爱巷 → 大炮台，沿手信街试吃采购杏仁饼与猪肉脯。',
+            stories: ['mo_senado', 'mo_stpaul'],
+            food: '<strong>平价早餐：</strong>盛记白粥（白粥+煎萝卜糕，人均 MOP 30）、义顺牛奶双皮奶或 08:30 刚出炉的玛嘉烈蛋挞。',
+            lat: 22.1974, lng: 113.5408, pin: '1', short: '大三巴牌坊', dir: 'top'
+          },
+          {
+            time: '12:15 – 15:00',
+            title: '退房过海 → 氹仔官也街扫街吃小吃',
+            transit: '酒店旁「殷皇子马路」坐 11 或 33 路公交（6 MOP，约 25 分钟）直达官也街，单背包背着逛很轻松。',
+            desc: '一条百米小巷浓缩半个澳门的平民小吃，边逛边把午饭和下午茶一起解决。',
+            stories: ['mo_guanye'],
+            food: '<strong>官也街必吃：</strong>世記咖啡厚蛋猪扒包、安德鲁蛋挞、泽贤记葡挞鸡蛋仔、老DAY牛杂、莫義記大菜糕。',
+            lat: 22.1536, lng: 113.5567, pin: '2', short: '官也街', dir: 'left'
+          },
+          {
+            time: '15:00 – 16:40',
+            title: '威尼斯人 · 伦敦人 · 巴黎人金光大道打卡',
+            transit: '从官也街走自动步行天桥约 10 分钟直通威尼斯人，三家度假村室内连廊全联通。',
+            desc: '看室内大运河蓝天、伦敦人大本钟红巴士和巴黎人埃菲尔铁塔，时间宽裕还可顺路去永利皇宫坐免费观光缆车。',
+            stories: ['mo_cotai'],
+            lat: 22.1483, lng: 113.5637, pin: '3', short: '威尼斯人/伦敦人', dir: 'bottom'
+          },
+          {
+            time: '16:45 – 17:05',
+            title: '前往澳门国际机场（19:10 航班返沪）',
+            transit: '在威尼斯人或伦敦人巴士站搭免费机场发财车，约 8 分钟直达航站楼。',
+            desc: '机场就在氹仔，不经过跨海大桥完全不怕堵车，提前 2 小时轻松值机过安检回家。',
+            lat: 22.1496, lng: 113.5915, pin: '飞', short: '澳门国际机场', dir: 'right'
+          }
+        ],
+        extraPins: [{ lat: 22.1905, lng: 113.5408, pin: '住', hotel: true, short: '英皇酒店', dir: 'left' }],
+        path: [
+          [22.1905, 113.5408], [22.1974, 113.5408], [22.1905, 113.5408],
+          [22.1725, 113.5515], [22.1536, 113.5567], [22.1483, 113.5637],
+          [22.1496, 113.5915]
+        ]
+      }
+    };
+
+    // ==================== MAP INIT & UNIFIED RENDER ====================
+    const mapBox = document.getElementById('mapBox');
+    const dayStream = document.getElementById('dayStream');
+    const map = L.map('tripMap', { zoomControl: true, attributionControl: false }).setView([22.52, 113.94], 12);
+
+    L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=2&style=8&x={x}&y={y}&z={z}', {
+      subdomains: ['1', '2', '3', '4'],
+      maxZoom: 18
+    }).addTo(map);
+
+    const layerGroup = L.layerGroup().addTo(map);
+    let currentDay = 'd1';
+    let stopMarkers = [];
+
+    function renderDay(dayKey) {
+      currentDay = dayKey;
+      const d = DAYS[dayKey];
+      layerGroup.clearLayers();
+      stopMarkers = [];
+
+      const pathPts = d.path.map(p => toGcj02(p[0], p[1]));
+      // Crisp white under-stroke + restrained HK vintage green route line
+      L.polyline(pathPts, { color: '#FFFEFA', weight: 8, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(layerGroup);
+      L.polyline(pathPts, { color: '#1D4E3E', weight: 3.8, opacity: 0.92, lineCap: 'round', lineJoin: 'round' }).addTo(layerGroup);
+
+      const boundsPts = [...pathPts];
+
+      // Add extra pins (like hotel anchor)
+      (d.extraPins || []).forEach(ep => {
+        const pt = toGcj02(ep.lat, ep.lng);
+        boundsPts.push(pt);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="map-pin ${ep.hotel ? 'hotel' : ''}">${ep.pin}</div>`,
+          iconSize: ep.hotel ? [30, 26] : [26, 26],
+          iconAnchor: ep.hotel ? [15, 13] : [13, 13]
+        });
+        const m = L.marker(pt, { icon }).addTo(layerGroup);
+        const off = { top: [0, -14], bottom: [0, 14], left: [-15, 0], right: [15, 0] };
+        m.bindTooltip(ep.short, { permanent: true, direction: ep.dir || 'top', offset: off[ep.dir || 'top'], className: 'map-tip' });
+      });
+
+      // Add main stop pins
+      d.stops.forEach((st, idx) => {
+        const pt = toGcj02(st.lat, st.lng);
+        boundsPts.push(pt);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="map-pin ${st.hotel ? 'hotel' : ''}">${st.pin}</div>`,
+          iconSize: st.hotel ? [30, 26] : [26, 26],
+          iconAnchor: st.hotel ? [15, 13] : [13, 13]
+        });
+        const m = L.marker(pt, { icon }).addTo(layerGroup);
+        const off = { top: [0, -14], bottom: [0, 14], left: [-15, 0], right: [15, 0] };
+        m.bindTooltip(st.short, {
+          permanent: !st.secondary,
+          direction: st.dir || 'top',
+          offset: off[st.dir || 'top'],
+          className: 'map-tip'
+        });
+        m.bindPopup(`<strong>${st.title}</strong><br><span style="color:#55625B;font-size:12px;">${st.transit}</span>`);
+        stopMarkers.push({ marker: m, pt });
+      });
+
+      map.fitBounds(L.latLngBounds(boundsPts), {
+        paddingTopLeft: [65, 58],
+        paddingBottomRight: [65, 52],
+        maxZoom: 14
+      });
+
+      // Render unified right-hand daily cards
+      dayStream.innerHTML = `
+        <div class="day-intro">
+          <h3>${d.title}</h3>
+          <p>${d.summary}</p>
+        </div>
+        ${d.stops.map((st, idx) => {
+          const photosHtml = (st.stories && st.stories.length) ? `
+            <div class="stop-photos">
+              ${st.stories.map(sid => {
+                const s = STORIES[sid];
+                return `
+                  <div class="mini-story-card" onclick="event.stopPropagation(); openStory('${sid}')">
+                    <img src="${s.img}" alt="${s.name}" loading="lazy" />
+                    <div class="mini-story-cap">
+                      <span>${s.name}</span>
+                      <span>读故事</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : '';
+
+          const foodHtml = st.food ? `<div class="stop-food">${st.food}</div>` : '';
+
+          return `
+            <article class="stop-card" data-idx="${idx}" onclick="focusStop(${idx})">
+              <div class="stop-top">
+                <span class="stop-time">${st.time}</span>
+                <span class="stop-locate">地图定位</span>
+              </div>
+              <div class="stop-title">${st.title}</div>
+              <div class="stop-transit">${st.transit}</div>
+              <div class="stop-desc">${st.desc}</div>
+              ${photosHtml}
+              ${foodHtml}
+            </article>
+          `;
+        }).join('')}
+      `;
+    }
+
+    window.focusStop = function(idx) {
+      const item = stopMarkers[idx];
+      if (!item) return;
+      dayStream.querySelectorAll('.stop-card').forEach(c => c.classList.toggle('active', Number(c.dataset.idx) === idx));
+      map.flyTo(item.pt, 14, { duration: 0.55 });
+      item.marker.openPopup();
+    };
+
+    document.querySelectorAll('.day-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        renderDay(tab.dataset.day);
+      });
+    });
+
+    // ==================== STORY GALLERY & MODAL ====================
+    const galleryGrid = document.getElementById('galleryGrid');
+    const storyModal = document.getElementById('storyModal');
+
+    function renderGallery(cityFilter) {
+      const entries = Object.entries(STORIES).filter(([, s]) => cityFilter === 'all' || s.city === cityFilter);
+      galleryGrid.innerHTML = entries.map(([id, s]) => `
+        <article class="story-card" onclick="openStory('${id}')">
+          <div class="story-img-wrap">
+            <img src="${s.img}" alt="${s.name}" loading="lazy" />
+            <span class="story-city-tag">${s.cityLabel}</span>
+          </div>
+          <div class="story-body">
+            <div class="story-name">${s.name}</div>
+            <div class="story-sub">${s.sub}</div>
+            <p class="story-excerpt">${s.excerpt}</p>
+            <span class="story-more">点击查看景点故事 →</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGallery(btn.dataset.city);
+      });
+    });
+
+    window.openStory = function(id) {
+      const s = STORIES[id];
+      if (!s) return;
+      document.getElementById('modalImg').src = s.img;
+      document.getElementById('modalImg').alt = s.name;
+      document.getElementById('modalMeta').textContent = `${s.cityLabel} · ${s.sub}`;
+      document.getElementById('modalTitle').textContent = s.name;
+      document.getElementById('modalStory').innerHTML = s.paragraphs.map(p => `<p>${p}</p>`).join('');
+      document.getElementById('modalTip').textContent = s.tip;
+      storyModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.closeStory = function() {
+      storyModal.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeStory();
+    });
+
+    // Init
+    renderDay('d3');
+    document.querySelectorAll('.day-tab').forEach(t => t.classList.toggle('active', t.dataset.day === 'd3'));
+    renderGallery('all');
+  </script>
+</body>
+</html>
